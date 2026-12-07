@@ -30,7 +30,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerup', () => { dragging = false; });
 renderer.domElement.addEventListener('wheel', (e) => {
-  cam.targetDist = THREE.MathUtils.clamp(cam.targetDist + e.deltaY * 0.012, 5.5, 44);
+  // proportional, so a notch feels the same close in and far out
+  cam.targetDist = THREE.MathUtils.clamp(cam.targetDist * Math.exp(e.deltaY * 0.0011), 5.5, 132);
   e.preventDefault();
 }, { passive: false });
 

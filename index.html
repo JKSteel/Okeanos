@@ -11,7 +11,7 @@
 <div id="ui">
   <div id="veil"></div>
   <div id="title">Okeanos</div>
-  <div id="hints">steer &nbsp;&larr;&rarr;&nbsp; &nbsp;·&nbsp; trim sail &nbsp;&uarr;&darr;&nbsp; &nbsp;·&nbsp; drag to look &nbsp;·&nbsp; M chart &nbsp;·&nbsp; H settings</div>
+  <div id="hints">steer &nbsp;&larr;&rarr;&nbsp; &nbsp;·&nbsp; trim sail &nbsp;&uarr;&darr;&nbsp; &nbsp;·&nbsp; drag to look &nbsp;·&nbsp; P auto drift &nbsp;·&nbsp; M chart &nbsp;·&nbsp; H settings</div>
   <div id="note"></div>
   <div id="discover"><div class="kicker">discovered</div><div class="name"></div></div>
   <canvas id="chart"></canvas>
@@ -20,7 +20,7 @@
     <h2>Settings</h2>
     <div id="rows"></div>
     <div class="foot">
-      H close &nbsp;·&nbsp; T auto&#8209;trim &nbsp;·&nbsp; scroll to zoom<br>
+      H close &nbsp;·&nbsp; T auto&#8209;trim &nbsp;·&nbsp; P auto&#8209;drift &nbsp;·&nbsp; scroll to zoom<br>
       <span class="reset" id="reset">restore defaults</span>
     </div>
   </div>
@@ -33,6 +33,11 @@
       <line x1="38" y1="0" x2="43" y2="0"/>
       <line x1="-38" y1="0" x2="-43" y2="0"/>
       <line x1="0" y1="38" x2="0" y2="43"/>
+    </g>
+    <!-- compass points, placed by ui.js (world: +z north, +x west) -->
+    <g id="compass" fill="var(--ink)" font-size="7" text-anchor="middle" letter-spacing="0.5">
+      <text dy="2.5" opacity="0.8">N</text><text dy="2.5" opacity="0.45">E</text>
+      <text dy="2.5" opacity="0.45">S</text><text dy="2.5" opacity="0.45">W</text>
     </g>
     <!-- no-go zone wedge -->
     <path id="nogo" d="" fill="var(--ink)" opacity="0.07"/>
@@ -56,7 +61,7 @@
     <!-- speed through the water, in knots -->
     <text id="knots" x="0" y="64" text-anchor="middle" fill="var(--ink)"
           font-size="13" opacity="0.85" letter-spacing="1.5">0.0</text>
-    <text x="0" y="74" text-anchor="middle" fill="var(--ink)"
+    <text id="unit" x="0" y="74" text-anchor="middle" fill="var(--ink)"
           font-size="6.5" opacity="0.45" letter-spacing="2.2">KNOTS</text>
   </svg>
 </div>

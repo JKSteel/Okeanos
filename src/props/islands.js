@@ -67,6 +67,9 @@ for (let i = 0; i < 5; i++) {
 }
 const RUIN_BUILT = Object.entries(RUINS).map(([name, fn], i) => fn(500 + i));
 
+// Catalogue indices, for hand placement (placement.js addFixedProp).
+export const PROP_ISLAND0 = 5, PROP_RUIN0 = 5 + ISLANDS.length;
+
 // weight: how often this shows up relative to the others
 export const PROPS = [
   rockEntry(101, 1.0, 9, 30, 4),
@@ -76,6 +79,6 @@ export const PROPS = [
   { geo: seaArch(77), mat: terrainMaterial, min: 18, max: 40, w: 3, top: 1.4,
     col: [{ x: -1, z: 0, hx: 0.32, hz: 0.2, round: 0.18 }, { x: 1, z: 0, hx: 0.32, hz: 0.2, round: 0.18 }] },
   ...ISLANDS.map((res) => builtEntry(res, terrainMaterial, 3, 1600)),
-  ...RUIN_BUILT.map((res) => builtEntry(res, megaMaterial, 2, 1800)),
+  ...RUIN_BUILT.map((res) => builtEntry(res, megaMaterial, 3, 1800)),
   { geo: floatingShard(), mat: propMaterial, min: 16, max: 40, w: 2, uniform: true, float: true },
 ];

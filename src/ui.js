@@ -10,6 +10,7 @@ import { bloom } from './post.js';
 import { localWind } from './windshadow.js';
 import { lead } from './discovery.js';
 import { B, NO_GO } from './boat/physics.js';
+import { engagePilot, disengagePilot } from './boat/autopilot.js';
 
 // ── notes ─────────────────────────────────────────────────────────
 const noteEl = document.getElementById('note');
@@ -38,6 +39,13 @@ addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'KeyW' || e.code === 'KeyS') {
     if (B.autoTrim) { B.autoTrim = false; flashNote('manual trim'); }
+  }
+  if (B.pilot && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
+    disengagePilot(); flashNote('auto drift off');
+  }
+  if (e.code === 'KeyP') {
+    if (B.pilot) { disengagePilot(); flashNote('auto drift off'); }
+    else { engagePilot(); flashNote('auto drift'); }
   }
   if (e.code === 'KeyT') { B.autoTrim = !B.autoTrim; flashNote(B.autoTrim ? 'auto trim' : 'manual trim'); }
 });
@@ -139,6 +147,8 @@ const elSpeedArc = document.getElementById('speedarc');
 const elNoGo = document.getElementById('nogo');
 const elKnots = document.getElementById('knots');
 const elLead = document.getElementById('lead');
+const elUnit = document.getElementById('unit');
+const elCompass = [...document.querySelectorAll('#compass text')];
 {
   // static no-go wedge, ±NO_GO around the bow
   const a0 = -NO_GO - Math.PI / 2, a1 = NO_GO - Math.PI / 2;
@@ -176,6 +186,8 @@ export function updateUI(dt, info) {
   elSailTick.setAttribute('transform', `rotate(${(180 - sdeg).toFixed(1)})`);
   elSailTick.setAttribute('opacity', (0.9 - B.luff * 0.55).toFixed(2));
 
+  elUnit.textContent = B.pilot ? 'KNOTS · AUTO' : 'KNOTS';
+
   // speed over the ground, boost included; the arc below stays the sailing speed
   elKnots.textContent = (Math.max(0, B.speed) * S.boatSpeed * 1.94384).toFixed(S.boatSpeed > 1 ? 0 : 1);
 
@@ -190,6 +202,14 @@ export function updateUI(dt, info) {
     // brighter as it gets closer
     elLead.setAttribute('opacity', (0.35 + 0.5 * THREE.MathUtils.clamp(1 - lead.dist / 16000, 0, 1)).toFixed(2));
   }
+
+  // compass points: north sits at rotate(heading) on the rose (bow up,
+  // clockwise = starboard), then E, S, W a quarter turn apart
+  elCompass.forEach((el, k) => {
+    const a = B.heading + k * Math.PI / 2;
+    el.setAttribute('x', (Math.sin(a) * 51).toFixed(1));
+    el.setAttribute('y', (-Math.cos(a) * 51).toFixed(1));
+  });
 
   // speed arc sweeps clockwise from the bow
   const frac = THREE.MathUtils.clamp(B.speed / 7, 0, 1);

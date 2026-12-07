@@ -67,7 +67,7 @@ function drawChart(bx, bz, heading, sites) {
   const W = chart.width = chart.clientWidth * devicePixelRatio;
   const H = chart.height = chart.clientHeight * devicePixelRatio;
   const k = Math.min(W, H) / CHART_SPAN;
-  const px = (x) => W / 2 + (x - bx) * k;
+  const px = (x) => W / 2 - (x - bx) * k;     // +x is west: seen from above, x runs left
   const pz = (z) => H / 2 - (z - bz) * k;     // north (+z) up
   const u = devicePixelRatio;
   ctx.clearRect(0, 0, W, H);
@@ -108,7 +108,7 @@ function drawChart(bx, bz, heading, sites) {
   // the boat
   ctx.save();
   ctx.translate(W / 2, H / 2);
-  ctx.rotate(heading);
+  ctx.rotate(-heading);     // heading grows to port, i.e. anticlockwise from above
   ctx.fillStyle = '#d35a3c';
   ctx.beginPath(); ctx.moveTo(0, -8 * u); ctx.lineTo(4.5 * u, 6 * u); ctx.lineTo(-4.5 * u, 6 * u); ctx.fill();
   ctx.restore();

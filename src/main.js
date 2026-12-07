@@ -15,6 +15,7 @@ import { updateLocalWind, localWind } from './windshadow.js';
 import { updateBoatModel, sailLight, getLanternOn, lanternWorld, crewDebug } from './boat/model.js';
 import { sunDir, sunLight } from './sky.js';
 import { B, stepBoat, seatBoat } from './boat/physics.js';
+import { stepPilot } from './boat/autopilot.js';
 import { updateBoatShadow } from './boat/shadow.js';
 import { updateWake } from './wake.js';
 import { collideBoat } from './collision.js';
@@ -25,9 +26,11 @@ import { updateSunShadow } from './sunshadow.js';
 import { updateDiscovery, discoveryLog, resetDiscoveries } from './discovery.js';
 import { updateReflection, resizeReflection } from './reflection.js';
 import { updateParticles, onParticlesResize } from './particles.js';
-import { refreshIslands, updateProps, nearProps } from './props/placement.js';
+import { refreshIslands, updateProps, nearProps, addFixedProp } from './props/placement.js';
+import { PROP_ISLAND0, PROP_RUIN0 } from './props/islands.js';
 import { refreshSites, updateSites, addFixedSite, siteStats, siteParts } from './props/mega/sites.js';
 import { updateBirds } from './birds.js';
+import { updateLife, spawnLife, lifeDebug } from './life.js';
 import { composer, gradePass, resizePost } from './post.js';
 import { updateCamera, cam } from './camera-rig.js';
 import { readControls, updateUI, applySettings, applyTime, syncSetting } from './ui.js';
@@ -57,6 +60,7 @@ function stepPhysics(t0, dt) {
     const ti = t0 + h * i;
     updateWind(ti, h);
     updateLocalWind(B.x, B.z, ti, h);
+    if (B.pilot) stepPilot(ctl, h);
     info = stepBoat(h, ti, ctl);
     const hit = collideBoat();
     if (hit.strength > _hit.strength) Object.assign(_hit, hit);
@@ -143,6 +147,7 @@ function animate() {
   updateSunShadow(B.x, B.z);
   updateParticles(dt, t, seat);
   updateBirds(t, dt, B.x, B.z);
+  updateLife(t, dt);
 
   islandAcc += frameDt;       // real time: a boosted boat needs refreshing just as often
   if (islandAcc > 0.6) {
@@ -173,18 +178,25 @@ onResolutionChange(resize);      // adaptive resolution changed the pixel ratio
 // start with a little way on, on a reach
 B.heading = wind.angle + Math.PI * 0.55;
 B.speed = 3.0;
-// A hero structure a few kilometres off the starboard bow, so the first
-// thing you see is something enormous.
+// A hero structure a few kilometres off the port bow, so the first thing
+// you see is something enormous. (Heading grows to port.)
 {
   const a = B.heading + 0.35;
   addFixedSite(Math.sin(a) * 2600, Math.cos(a) * 2600, 1234567, 'spire');
+}
+// ...and something small within reach: a ring gate dead ahead, lined up to
+// sail through, and an island off the starboard bow.
+{
+  const h = B.heading, a = h - 0.6;
+  addFixedProp(Math.sin(h) * 430, Math.cos(h) * 430, PROP_RUIN0, h);
+  addFixedProp(Math.sin(a) * 950, Math.cos(a) * 950, PROP_ISLAND0 + 2);
 }
 refreshIslands(0, 0);
 refreshSites(0, 0);
 
 // Handle for debugging and automated checks from the console (?debug only).
 if (DEBUG) {
-  window.__ocean = { B, crewDebug, wind, localWind, camera, cam, siteStats, siteParts, nearProps, addFixedSite, refreshSites, discoveryLog, resetDiscoveries, S, applySettings, oceanUniforms, sea, cascades, photo: null, get t() { return t; },
+  window.__ocean = { B, crewDebug, spawnLife, lifeDebug, wind, localWind, camera, cam, siteStats, siteParts, nearProps, addFixedSite, refreshSites, discoveryLog, resetDiscoveries, S, applySettings, oceanUniforms, sea, cascades, photo: null, get t() { return t; },
     // GPU milliseconds per call of fn, forced to finish by a 1-pixel read
     bench(fn, n = 40) {
       const px = new Uint16Array(4), rt = cascades[0].disp;

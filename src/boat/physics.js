@@ -22,6 +22,8 @@ export const B = {
   vy: 0, vPitch: 0, vRoll: 0,   // the hull has momentum: it rides the swell, not traces it
   luff: 0,
   autoTrim: true,
+  pilot: false,          // auto drift (autopilot.js) is steering
+  depower: 0,            // auto drift's reef: fraction of sail force taken off, 0..0.6
   drive: 0,
   carryX: 0, carryZ: 0,  // boosted travel not yet handed to the camera
 };
@@ -98,8 +100,9 @@ export function stepBoat(dt, t, ctl) {
   const CD = 0.10 + (1 - Math.cos(2 * Math.min(a, Math.PI / 2))) * 0.65;
 
   const q = 0.5 * 1.225 * appSpeed * appSpeed * SAIL_AREA;   // dynamic pressure × sail area
-  const liftMag = q * CL * pointing;
-  const dragMag = q * CD * pointing;
+  const reef = B.pilot ? 1 - B.depower : 1;
+  const liftMag = q * CL * pointing * reef;
+  const dragMag = q * CD * pointing * reef;
 
   // lift ⟂ apparent wind, drag ∥ apparent wind
   const ax = appSpeed > 0.001 ? _app.x / appSpeed : 0;

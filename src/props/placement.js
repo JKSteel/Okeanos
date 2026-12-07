@@ -9,6 +9,7 @@ import { addShoreSource, markShoreDirty } from '../shore.js';
 import { terrainUniforms } from './terrain/material.js';
 import { castsSunShadow } from '../sunshadow.js';
 import { wind } from '../wind.js';
+import { siteKeepouts } from './mega/sites.js';
 
 function pickTable(props) {
   const t = [];
@@ -29,10 +30,12 @@ function makePool(n, mat, geo) {
 }
 
 // The megastructures live in mega/sites.js; this is the near scatter.
+// One piece per ~1.2 km² on average: the nearest is usually 400-700 m off,
+// a few minutes' sail. The pool holds the closest ones; the rest wait.
 const ISLAND_CFG = {
-  cell: 900, range: 5, chance: 0.15, vis: 4200,
+  cell: 480, range: 8, chance: 0.2, vis: 3800,
   salt: 1, props: PROPS, pick: pickTable(PROPS),
-  pool: makePool(24, propMaterial, PROPS[0].geo),
+  pool: makePool(36, propMaterial, PROPS[0].geo),
   shapes: [],
   sig: '',
 };
@@ -41,9 +44,19 @@ addShoreSource(() => ISLAND_CFG.shapes);
 // world-space footprints of the near props, for collision and the shore map
 export const islandColliders = ISLAND_CFG.shapes;
 
+// Hand-placed pieces (the start), on top of the scatter: { x, z, pick, gx, gz }.
+// gx/gz are just a unique key for the per-piece hashes (scale, yaw, ...).
+const fixedProps = [];
+export function addFixedProp(x, z, pick, yaw) {
+  const k = 100000 + fixedProps.length;
+  fixedProps.push({ x, z, pick, yaw, gx: k, gz: k });
+}
+const START_CLEAR = 260;     // the scatter keeps clear of where the boat starts
+
 function placeProps(cfg, px, pz) {
   const cx = Math.round(px / cfg.cell), cz = Math.round(pz / cfg.cell);
   const found = [];
+  const keep = siteKeepouts(px, pz, cfg.vis + 2000);    // don't crowd the big structures
   for (let i = -cfg.range; i <= cfg.range; i++) {
     for (let j = -cfg.range; j <= cfg.range; j++) {
       const gx = cx + i, gz = cz + j;
@@ -52,8 +65,14 @@ function placeProps(cfg, px, pz) {
       const z = (gz + (hash2i(gx, gz, cfg.salt + 2) - 0.5) * 0.8) * cfg.cell;
       const d = Math.hypot(x - px, z - pz);
       if (d > cfg.vis) continue;
+      if (Math.hypot(x, z) < START_CLEAR) continue;
+      if (keep.some((k) => Math.hypot(x - k.x, z - k.z) < k.r)) continue;
       found.push({ x, z, d, gx, gz });
     }
+  }
+  for (const f of fixedProps) {
+    const d = Math.hypot(f.x - px, f.z - pz);
+    if (d <= cfg.vis) found.push({ ...f, d });
   }
   found.sort((a, b) => a.d - b.d);
   // nothing changed since last time: skip the rebuild and the shore re-render
@@ -65,7 +84,7 @@ function placeProps(cfg, px, pz) {
     const m = cfg.pool[k];
     if (k >= found.length) { m.visible = false; continue; }
     const f = found[k];
-    const pick = cfg.pick[Math.floor(hash2i(f.gx, f.gz, cfg.salt + 3) * cfg.pick.length) % cfg.pick.length];
+    const pick = f.pick ?? cfg.pick[Math.floor(hash2i(f.gx, f.gz, cfg.salt + 3) * cfg.pick.length) % cfg.pick.length];
     const p = cfg.props[pick];
     const s = p.min + hash2i(f.gx, f.gz, cfg.salt + 4) * (p.max - p.min);
 
@@ -74,7 +93,7 @@ function placeProps(cfg, px, pz) {
     m.userData.prop = p;
     m.userData.ph = hash2i(f.gx, f.gz, cfg.salt + 5) * 6.283;
     m.position.set(f.x, 0, f.z);
-    m.rotation.set(0, hash2i(f.gx, f.gz, cfg.salt + 6) * 6.283, 0);
+    m.rotation.set(0, f.yaw ?? hash2i(f.gx, f.gz, cfg.salt + 6) * 6.283, 0);
     if (p.uniform) m.scale.setScalar(s);
     else m.scale.set(s * (0.7 + hash2i(f.gx, f.gz, cfg.salt + 7) * 0.7), s,
                      s * (0.7 + hash2i(f.gx, f.gz, cfg.salt + 8) * 0.7));

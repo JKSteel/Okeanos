@@ -31,7 +31,7 @@ export const PAL = {
 export const DEFAULTS = {
   wind:     7.2,    // m/s, the mean the gusts wander around
   waves:    1.0,    // multiplier on wave height
-  time:     15.4,   // hour of the day; sets the sun (sky.js) and the palette (palette.js)
+  time:     17.5,   // hour of the day (17:30, golden hour); sets the sun (sky.js) and the palette (palette.js)
   dayLen:   0,      // real minutes per full day; 0 holds the time still
   exposure: 1.05,
   bloom:    0.52,

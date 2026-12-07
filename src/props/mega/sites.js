@@ -96,6 +96,16 @@ export function siteDirectory(px, pz, radius) {
   }));
 }
 
+// Discs around every part of the sites within a radius, for the near
+// scatter to keep out of: { x, z, r }. Layout only, no geometry.
+export function siteKeepouts(px, pz, radius) {
+  const out = [];
+  for (const s of sitesNear(px, pz, Math.ceil(radius / CELL) + 1, radius)) {
+    for (const p of s.parts) out.push({ x: s.x + p.dx, z: s.z + p.dz, r: p.type === 'island' ? 420 : 650 * p.scale + 150 });
+  }
+  return out;
+}
+
 // ── geometry cache ────────────────────────────────────────────────
 const cache = new Map();       // part key -> { hi, lo, colliders, float, height }
 function partKey(p) { return `${p.type}:${p.seed}:${p.scale.toFixed(3)}`; }
