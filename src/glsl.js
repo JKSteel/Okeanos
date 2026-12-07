@@ -190,7 +190,7 @@ export const SHADOW_GLSL = /* glsl */`
     float s = 0.0;
     for (int i = -1; i <= 1; i++)
       for (int j = -1; j <= 1; j++)
-        s += step(texture2D(uSunShadow, p.xy + vec2(float(i), float(j)) * T).r + 0.00015, p.z);
+        s += step(textureLod(uSunShadow, p.xy + vec2(float(i), float(j)) * T, 0.0).r + 0.00015, p.z);
     return s / 9.0 * edge;
   }
 `;

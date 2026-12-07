@@ -122,7 +122,7 @@ function drawChart(bx, bz, heading, sites) {
 
 // ── per-frame ─────────────────────────────────────────────────────
 let acc = 99, sites = [];
-export const lead = { bearing: null, dist: 0 };    // nearest unfound, for the rose
+export const lead = { bearing: null, dist: 0, site: null };    // nearest unfound, for the rose and auto drift
 
 export function updateDiscovery(dt, bx, bz, heading) {
   acc += dt;
@@ -142,6 +142,7 @@ export function updateDiscovery(dt, bx, bz, heading) {
     }
     lead.bearing = best ? Math.atan2(best.x - bx, best.z - bz) : null;
     lead.dist = bestD;
+    lead.site = best;
     const last = track[track.length - 1];
     if (!last || Math.hypot(last[0] - bx, last[1] - bz) > 60) {
       track.push([bx, bz]);

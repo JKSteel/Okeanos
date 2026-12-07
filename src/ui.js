@@ -18,7 +18,7 @@ let noteTimer = 0;
 export function flashNote(txt) {
   noteEl.textContent = txt;
   noteEl.style.opacity = '0.55';
-  noteTimer = 1.8;
+  noteTimer = Math.max(1.8, txt.length * 0.06);
 }
 
 // ── keyboard ──────────────────────────────────────────────────────
@@ -43,9 +43,14 @@ addEventListener('keydown', (e) => {
   if (B.pilot && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
     disengagePilot(); flashNote('auto drift off');
   }
+  // P cycles: off → drift (hold this heading) → make for the nearest unfound place → off
   if (e.code === 'KeyP') {
-    if (B.pilot) { disengagePilot(); flashNote('auto drift off'); }
-    else { engagePilot(); flashNote('auto drift'); }
+    if (!B.pilot) { engagePilot('drift'); flashNote('auto drift: holding this heading'); }
+    else if (B.pilot === 'drift') {
+      const name = engagePilot('voyage');
+      if (name) flashNote('auto drift: making for ' + name);
+      else { disengagePilot(); flashNote('nothing unfound nearby · auto drift off'); }
+    } else { disengagePilot(); flashNote('auto drift off'); }
   }
   if (e.code === 'KeyT') { B.autoTrim = !B.autoTrim; flashNote(B.autoTrim ? 'auto trim' : 'manual trim'); }
 });

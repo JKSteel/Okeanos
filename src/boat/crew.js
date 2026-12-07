@@ -8,8 +8,8 @@ import { BENCH_Y, hullGroup, cylBetween, placeSeg, xform, makeBucket, canvasTex,
 import { tillerTip, lanternOn } from './fittings.js';
 
 const std = (color, roughness = 0.9, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-const robeMat = std(0xb8432c, 0.95);
-const scarfMat = std(0xf0dcb6, 0.9, { side: THREE.DoubleSide });
+const robeMat = std(0x3f4e66, 0.95);      // faded indigo wool
+const scarfMat = std(0xa65a34, 0.9, { side: THREE.DoubleSide });   // rust
 const faceMat = std(0x2b211c, 0.8);
 const skinMat = std(0xb98a68, 0.7);
 const trouserMat = std(0xb9a77f, 0.9);
@@ -41,9 +41,9 @@ hullGroup.add(helm);
     b.add(xform(new THREE.BoxGeometry(0.07, 0.04, 0.12), foot.x, foot.y - 0.02, foot.z + 0.04), faceMat);
   }
   b.add(xform(new THREE.SphereGeometry(0.085, 14, 10), 0, 0.665, 0.012), faceMat);
-  // hood, open at the face, with a peak falling back
+  // hood, open at the face, its fabric gathered at the nape (no peak)
   b.add(xform(new THREE.SphereGeometry(0.102, 16, 10, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.66), 0, 0.672, 0), robeMat);
-  b.add(xform(new THREE.ConeGeometry(0.05, 0.13, 10), 0, 0.77, -0.05, -0.55, 0, 0), robeMat);
+  b.add(xform(new THREE.SphereGeometry(0.07, 10, 8).scale(1.1, 0.8, 0.7), 0, 0.6, -0.07), robeMat);
   b.add(xform(new THREE.TorusGeometry(0.07, 0.03, 8, 16), 0, 0.565, 0, Math.PI / 2, 0, 0), scarfMat);
   b.flush(helm);
 }

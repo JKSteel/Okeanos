@@ -21,6 +21,9 @@ What's left from the first review, plus gaps found while building. Roughly in pr
 - [x] **Near pieces within reach.** The near scatter (rocks, arch, small islands, ruins, shard) is ~4× denser (480 m cells): the nearest is usually 400–700 m off. Ruins weighted up; the scatter keeps clear of the big sites and of the start. A ring gate sits 430 m dead ahead at the start, lined up to sail through, and an island ~1 km off the starboard bow.
 - [x] **Wildlife** (`life.js`). An encounter every 25–60 s: a dolphin pod that rides the bow (breathing arcs, the odd leap, splashes), a school of leaping fish in view, gulls circling the masthead (daytime), a whale well off (three blows, then fluke-up). Distant flocks (`birds.js`) unchanged.
 - [ ] Wildlife ideas not done: flying fish, a turtle, gulls landing on the water, dolphins answering the boat's speed.
+- [x] **Mountains** (`mountains.js`). A snow range on the southern horizon, peaks ~10° up, riding with the camera so it never gets closer. Haze from the sky's own colour; dimmed by moonlight.
+- [x] **Shallows at night.** The shelf colour was never dimmed: now lit by sky and sun (squared), and blended as a tint so wave shading shows through. Wall foam is the same lace as whitecaps, surging with the crests. Fixed a D3D shader warning (texture sampled in the shadow PCF loop).
+- [ ] Mountains: no reflection in the sea, and no cloud ever passes in front of them.
 - [x] Small things: light through the sail, a shadow under the boat (hull and sail, projected along the sun).
 
 ## Sailing and gameplay
@@ -28,7 +31,7 @@ What's left from the first review, plus gaps found while building. Roughly in pr
 - [x] **Buoyancy.** Heave, pitch and roll are now springs with damping (`seatBoat`), so the hull lags, overshoots and rocks. The bow lifts a little with speed.
 - [x] **Wind shadow.** `windshadow.js`: a lee about 7× an obstacle's height downwind, where the wind drops to ~15% and swirls. The rose arrow dims and a note says "in the lee".
 - [x] **Auto drift** (P, `boat/autopilot.js`). Holds the heading it was switched on at, kept 58°–155° off the true wind (bears away as the wind heads it, comes back when it frees); reefs to ~6 kn; probes ahead and steers round obstacles. Steering keys hand back control.
-- [ ] Auto drift could steer for the nearest unfound place (the rose diamond) instead of holding a heading.
+- [x] **Making for a place.** P again (drift → voyage → off) makes for the nearest unfound place, beating up to it if upwind, then circles it on 8 waypoints 700 m out until you take the helm.
 - [x] **HUD.** Compass points on the rose (+z is north, +x west); zoom out to 132 m; default time 17:30. Fixed: the chart was drawn mirrored (east and west swapped).
 - [x] **A reason to sail somewhere.** Every site has a generated name; sail within ~1.3 km to discover it (title card, saved in localStorage). M opens a chart: places found, "?" for unfound ones within 16 km, your track. A diamond on the wind rose points at the nearest unfound place.
 

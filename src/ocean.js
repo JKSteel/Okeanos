@@ -306,7 +306,7 @@ const oceanMat = new THREE.ShaderMaterial({
       N = normalize(mix(N, vec3(0.0, 1.0, 0.0), shore * 0.35));
 
       float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
-      fres = mix(0.022, 1.0, fres) * (1.0 - shore * 0.6);
+      fres = mix(0.022, 1.0, fres) * (1.0 - shore * 0.35);
 
       vec3 R = reflect(-V, N);
       R.y = abs(R.y) * 0.92 + 0.015;
@@ -322,9 +322,16 @@ const oceanMat = new THREE.ShaderMaterial({
       // churned water behind the stern is full of bubbles: paler, greener
       water = mix(water, uScatter * 0.6, clamp(trail, 0.0, 1.0) * 0.28);
 
-      // Over the shelf: bright turquoise, then sand showing through
+      // Light for things that aren't the water's own colour (the shelf, foam):
+      // sky ambient plus sun. White by day, dim by moonlight.
+      float lit = clamp(dot(uHorizon, vec3(0.3, 0.5, 0.2)) * 1.6
+                      + max(uSunDir.y, 0.0) * dot(uSunColor, vec3(0.3, 0.5, 0.2)) * 0.7, 0.05, 1.0);
+
+      // Over the shelf: turquoise, then sand showing through. A tint, lit, and
+      // still shaded by the waves (crests paler), not a flat coat of paint.
       vec3 shelf = mix(uShelf, uSand * 0.75, smoothstep(0.85, 1.0, shore) * 0.4);
-      water = mix(water, shelf, smoothstep(0.0, 0.7, shore) * 0.95);
+      shelf *= lit * lit * (0.78 + 0.44 * lift);    // a bright floor seen through water: darkens faster than foam
+      water = mix(water, shelf, smoothstep(0.0, 0.7, shore) * 0.85);
 
       // the boat's shadow: no glints, a darker body
       float bsh = boatShadow(vWorld.xz);
@@ -370,33 +377,36 @@ const oceanMat = new THREE.ShaderMaterial({
       float wc = clamp((texture2D(uWhite0, uFftOff[0] + vRest / uFftL.x).r
                       + texture2D(uWhite1, uFftOff[1] + vRest / uFftL.y).r) * vDamp, 0.0, 1.0);
       float foam = 0.0;
+      // lace noise shared by whitecaps, wake and wall foam
+      float foamLace = clamp((fbm(rel * 1.9 + uNC2) - 0.22) / 0.56, 0.0, 1.0);
       if (wc > 0.002){
         float lace = 1.0 - smoothstep(120.0, 400.0, vDist);
-        float wn = lace > 0.0 ? clamp((fbm(rel * 1.9 + uNC2) - 0.22) / 0.56, 0.0, 1.0) : 0.5;
+        float wn = foamLace;
         float laced = smoothstep(1.05 - wc * 0.9, 1.3 - wc * 0.9, wn + 0.1) * min(wc * 1.6, 1.0);
         foam = mix(wc * 0.55, laced, lace) * (0.6 + 0.4 * fbm(rel * 0.55 + uNC1));
       }
       // Wake foam: coverage from the map, broken up by noise so it reads as
       // bubbles and lace rather than paint.
       if (trail + arm > 0.002){
-        float wn = fbm(rel * 1.9 + uNC2);
-        wn = clamp((wn - 0.22) / 0.56, 0.0, 1.0);
+        float wn = foamLace;
         float tf = smoothstep(1.1 - trail * 0.8, 1.35 - trail * 0.8, wn + 0.1) * min(trail * 1.4, 1.0);
         float af = smoothstep(1.0 - arm, 1.2 - arm, wn) * min(arm * 1.4, 1.0);
         foam = max(foam, max(tf, af * 0.8));
       }
-      // Foam lapping at the walls: bands that roll in toward the shore
-      // near: 1 at the footprint, 0 at 40 m out
+      // Foam at the walls (near: 1 at the footprint, 0 at 40 m out). Crests
+      // break as they run onto the shelf, plus a slow surge rolling in; both
+      // drawn with the same lace as the whitecaps and the wake.
       if (near > 0.4){
-        float lap = sin(near * 22.0 - uTime * 1.3 + sn * 9.0) * 0.5 + 0.5;
-        float edge = smoothstep(0.45, 0.85, near) * smoothstep(0.6, 0.95, lap) * smoothstep(0.3, 0.6, sn);
-        float contact = smoothstep(0.955, 0.995, near + (sn - 0.5) * 0.03);
-        foam = max(foam, max(edge * 0.7, contact * 0.9));
+        float band = smoothstep(0.45, 0.9, near);
+        float crest = smoothstep(0.5, 0.85, lift);
+        float surge = smoothstep(0.55, 1.0, sin(near * 9.0 - uTime * 0.9 + sn * 7.0) * 0.5 + 0.5);
+        float cover = band * (0.25 + 0.75 * max(crest, surge * 0.7));
+        cover = max(cover, smoothstep(0.95, 0.995, near + (sn - 0.5) * 0.03));   // the contact line
+        float wn = foamLace;
+        float laced = smoothstep(1.05 - cover * 0.9, 1.3 - cover * 0.9, wn + 0.1) * min(cover * 1.6, 1.0);
+        foam = max(foam, laced * 0.85);
       }
-      // foam is lit like anything else: white by day, dim by moonlight
-      float foamLight = clamp(dot(uHorizon, vec3(0.3, 0.5, 0.2)) * 1.6
-                            + max(uSunDir.y, 0.0) * dot(uSunColor, vec3(0.3, 0.5, 0.2)) * 0.7, 0.05, 1.0);
-      col = mix(col, uFoam * foamLight, clamp(foam, 0.0, 1.0) * 0.85);
+      col = mix(col, uFoam * lit * sqrt(lit), clamp(foam, 0.0, 1.0) * 0.85);   // greyer by moonlight
 
       // the boat's lantern: a warm pool on the water, and its glint
       if (uLantern.w > 0.001){

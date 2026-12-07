@@ -204,6 +204,7 @@ export const skyMat = new THREE.ShaderMaterial({
 });
 export const skyDome = new THREE.Mesh(new THREE.SphereGeometry(24000, 48, 28), skyMat);
 skyDome.frustumCulled = false;
+skyDome.renderOrder = -2;     // first: the mountains (-1) and everything else draw over it
 scene.add(skyDome);
 
 // ── lights ────────────────────────────────────────────────────────

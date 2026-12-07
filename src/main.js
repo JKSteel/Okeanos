@@ -31,6 +31,7 @@ import { PROP_ISLAND0, PROP_RUIN0 } from './props/islands.js';
 import { refreshSites, updateSites, addFixedSite, siteStats, siteParts } from './props/mega/sites.js';
 import { updateBirds } from './birds.js';
 import { updateLife, spawnLife, lifeDebug } from './life.js';
+import { updateMountains } from './mountains.js';
 import { composer, gradePass, resizePost } from './post.js';
 import { updateCamera, cam } from './camera-rig.js';
 import { readControls, updateUI, applySettings, applyTime, syncSetting } from './ui.js';
@@ -133,6 +134,7 @@ function animate() {
 
   ocean.position.set(B.x, 0, B.z);
   skyDome.position.copy(camera.position);
+  updateMountains();
 
   // ── boat: rig, sails, rudder, crew ─────────────────────────────
   updateBoatModel(t, dt, info, B);
