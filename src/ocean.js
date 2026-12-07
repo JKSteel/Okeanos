@@ -86,7 +86,7 @@ export const oceanUniforms = Object.assign({
   uNC4:        { value: new THREE.Vector2() },
   uDebug:      { value: 0 },      // 1: show shore (R), near (G), foam (B)
   // the boat's shadow, projected by boat/shadow.js
-  uShTri:      { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
+  uShTri:      { value: Array.from({ length: 9 }, () => new THREE.Vector2()) },   // three triangles: main ×2, jib
   uShHull:     { value: new THREE.Vector4(0, 0, 0, 0) },
   // planar reflection, rendered by reflection.js
   uRefl:       { value: null },
@@ -198,7 +198,7 @@ const oceanMat = new THREE.ShaderMaterial({
     uniform float uShoreSize, uShoreSizeN;
     uniform vec3  uShelf, uSand;
     uniform float uDebug;
-    uniform vec2  uShTri[3];
+    uniform vec2  uShTri[9];
     uniform sampler2D uRefl;
     uniform mat4  uReflMat;
     uniform vec4  uLantern;
@@ -220,7 +220,9 @@ const oceanMat = new THREE.ShaderMaterial({
 
     float boatShadow(vec2 p){
       if (uShHull.w <= 0.0 || length(p - uShHull.xy) > 40.0) return 0.0;
-      float s = 1.0 - smoothstep(-0.05, 0.4, sdTri(p, uShTri[0], uShTri[1], uShTri[2]));
+      float sd = min(sdTri(p, uShTri[0], uShTri[1], uShTri[2]),
+                 min(sdTri(p, uShTri[3], uShTri[4], uShTri[5]), sdTri(p, uShTri[6], uShTri[7], uShTri[8])));
+      float s = 1.0 - smoothstep(-0.05, 0.4, sd);
       vec2 f = vec2(sin(uShHull.z), cos(uShHull.z));
       vec2 d = p - uShHull.xy;
       vec2 l = vec2(dot(d, vec2(f.y, -f.x)) / 0.95, dot(d, f) / uShHull.w);
@@ -418,5 +420,7 @@ const oceanMat = new THREE.ShaderMaterial({
 });
 
 export const ocean = new THREE.Mesh(makeOceanGeometry(300, 400, 0.7, 30000), oceanMat);
+// after everything opaque, so the boat's depth-only cockpit lid (renderOrder 1) can hide water inside the hull
+ocean.renderOrder = 2;
 ocean.frustumCulled = false;
 scene.add(ocean);

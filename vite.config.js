@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // ── lifeline ──────────────────────────────────────────────────────
-// In "play" mode (what Run Ocean.bat starts), the page holds a server-sent
+// In "play" mode (what Run Okeanos.bat starts), the page holds a server-sent
 // events connection open to /__lifeline. When the last tab's connection
 // drops, the server waits a moment — a page refresh reconnects within it —
 // then exits, so the launcher's terminal window closes itself.

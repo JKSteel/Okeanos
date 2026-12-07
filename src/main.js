@@ -12,7 +12,7 @@ import { N as FFT_N } from './sea/spectrum.js';
 import { field as cpuField, CPU_GRID } from './sea/cpu.js';
 import { wind, updateWind } from './wind.js';
 import { updateLocalWind, localWind } from './windshadow.js';
-import { rig, rudder, pennant, updateSail, updatePennant, updateSheet, sailLight, lanternOn, lanternWorld } from './boat/model.js';
+import { updateBoatModel, sailLight, getLanternOn, lanternWorld, crewDebug } from './boat/model.js';
 import { sunDir, sunLight } from './sky.js';
 import { B, stepBoat, seatBoat } from './boat/physics.js';
 import { updateBoatShadow } from './boat/shadow.js';
@@ -130,18 +130,11 @@ function animate() {
   ocean.position.set(B.x, 0, B.z);
   skyDome.position.copy(camera.position);
 
-  // ── rig ────────────────────────────────────────────────────────
-  rig.rotation.y = B.sailAngle;
-  const camberSign = B.sailAngle < 0 ? 1 : -1;
-  const camber = THREE.MathUtils.clamp(0.55 + info.appSpeed * 0.035, 0.4, 1.15) * (1 - B.luff * 0.75);
-  updateSail(camberSign, camber, B.luff, t);
-  updatePennant(t);
-  pennant.rotation.y = info.beta;          // pennant points downwind, in the boat's frame
-  rudder.rotation.y = -B.rudder * 0.42;
-  updateSheet(B.sailAngle);
+  // ── boat: rig, sails, rudder, crew ─────────────────────────────
+  updateBoatModel(t, dt, info, B);
   updateBoatShadow();
   lanternWorld(_lan);
-  oceanUniforms.uLantern.value.set(_lan.x, _lan.y, _lan.z, lanternOn);
+  oceanUniforms.uLantern.value.set(_lan.x, _lan.y, _lan.z, getLanternOn());
   sailLight.uSunView.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
   sailLight.uSunCol.value.copy(sunLight.color).multiplyScalar(sunLight.intensity);
 
@@ -191,7 +184,7 @@ refreshSites(0, 0);
 
 // Handle for debugging and automated checks from the console (?debug only).
 if (DEBUG) {
-  window.__ocean = { B, wind, localWind, camera, cam, siteStats, siteParts, nearProps, addFixedSite, refreshSites, discoveryLog, resetDiscoveries, S, applySettings, oceanUniforms, sea, cascades, photo: null, get t() { return t; },
+  window.__ocean = { B, crewDebug, wind, localWind, camera, cam, siteStats, siteParts, nearProps, addFixedSite, refreshSites, discoveryLog, resetDiscoveries, S, applySettings, oceanUniforms, sea, cascades, photo: null, get t() { return t; },
     // GPU milliseconds per call of fn, forced to finish by a 1-pixel read
     bench(fn, n = 40) {
       const px = new Uint16Array(4), rt = cascades[0].disp;
@@ -243,6 +236,6 @@ sea Hs ${sea.Hs.toFixed(2)} m, wind ${sea.U.toFixed(1)} m/s`;
 
 animate();
 
-// Launched via Run Ocean.bat: keep a line open to the server so it can
+// Launched via Run Okeanos.bat: keep a line open to the server so it can
 // shut down (and close its window) when this tab goes away. See vite.config.js.
 if (import.meta.env.MODE === 'play') new EventSource('/__lifeline');

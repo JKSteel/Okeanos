@@ -1,4 +1,4 @@
-# Ocean — to do
+# Okeanos — to do
 
 What's left from the first review, plus gaps found while building. Roughly in priority order within each section.
 
@@ -14,6 +14,10 @@ What's left from the first review, plus gaps found while building. Roughly in pr
 - [x] **Clouds with depth.** World-anchored cloud deck with drifting shadows, plus towering cumulus banked along the horizon.
 - [x] **Full day/night cycle.** Settings now have Time of day and Day passes (0 = held still, or N real minutes per day). Night palette, moonlight (the light swaps to the moon below the horizon), stars, the planet lit by the hidden sun, glyphs glowing brighter, a lantern on the stern, foam lit by whatever light there is.
 - [x] **Ocean detail.** Full-spectrum FFT ocean (`src/sea/`): a JONSWAP wind sea in three GPU cascades (420 m, 61 m, 9.7 m tiles), driven by wind speed and direction, with whitecaps where crests fold, plus a long analytic swell underneath. The boat rides an exact CPU copy of the long-wave cascade. ~1.3 ms GPU + 0.7 ms CPU per frame on the Arc 140T.
+- [x] **A better boat.** `src/boat/` is now a 5.4 m gaff cutter, *Halcyon*: clinker planking (spaced by arc length), teal topsides with boot stripe and cove line, raked transom with her name, long keel, cuddy with portholes that glow at night, cockpit benches and floorboards. Gaff main on hoops with a twisting gaff, jib on a bowsprit, shrouds and deadeyes, running rigging with a slack windward jib sheet. Robed helmsman (hand on the tiller, scarf streaming) and a passenger with a cigar; both cross to windward on a tack. Shadow now covers main (two triangles) and jib. Fixed: the pennant streamed to windward.
+- [ ] Collision still uses three hull circles: the bowsprit (1 m past the stem) can poke into walls.
+- [ ] **Crew animation.** Changing sides is a slide across the cockpit (lift, turn, slide; the helmsman lets go of the tiller on the way). Real poses: stand, duck under the boom, step over, sit.
+- [ ] **NaN black squares in big seas.** At the top of the sliders (waves 2×, wind 17 m/s, Hs ≈ 4 m) a black square sometimes floods part of the frame: a NaN smeared by bloom. Happens with the boat hidden too, so it's in the sea (FFT/ocean shader), not the boat.
 - [x] Small things: light through the sail, a shadow under the boat (hull and sail, projected along the sun).
 
 ## Sailing and gameplay

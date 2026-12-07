@@ -1,8 +1,8 @@
 @echo off
-rem Double-click to run Ocean: installs dependencies the first time,
+rem Double-click to run Okeanos: installs dependencies the first time,
 rem then starts the dev server and opens the game in your browser.
 rem Closing the game tab stops the server and closes this window.
-title Ocean
+title Okeanos
 cd /d "%~dp0"
 
 where npm >nul 2>nul

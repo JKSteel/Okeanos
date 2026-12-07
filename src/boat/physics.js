@@ -15,6 +15,7 @@ export const B = {
   rudder: 0,
   sheet: 0.55,           // 0 = hard in, 1 = fully eased
   sailAngle: 0,          // signed, radians
+  tack: 0,               // +1 wind over starboard, -1 over port; held through a run (see GYBE_BY_LEE)
   heel: 0,
   pitch: 0,
   roll: 0,
@@ -27,6 +28,10 @@ export const B = {
 
 export const MAX_SHEET = THREE.MathUtils.degToRad(84);
 export const NO_GO = THREE.MathUtils.degToRad(36);
+// Dead downwind the wind's side flickers. The boom stays put until the wind
+// is this far onto the other quarter (sailing a little by the lee), then gybes.
+const GYBE_BY_LEE = THREE.MathUtils.degToRad(12);
+const BOOM_SWING = 2.6;   // rad/s: how fast the boom crosses in a gybe
 const SAIL_AREA = 11.0;   // m²
 const MASS = 260;         // kg, boat + crew
 
@@ -69,7 +74,11 @@ export function stepBoat(dt, t, ctl) {
     B.sheet = THREE.MathUtils.clamp(B.sheet + ctl.trim * dt * 0.55, 0, 1);
   }
   const sheetAngle = B.sheet * MAX_SHEET;
-  B.sailAngle = -windSide * sheetAngle;      // sail falls to leeward
+  if (B.tack === 0) B.tack = windSide;
+  if (windSide !== B.tack && absB < Math.PI - GYBE_BY_LEE) B.tack = windSide;
+  // the sail falls to leeward, swinging across rather than jumping
+  const sailTarget = -B.tack * sheetAngle;
+  B.sailAngle += THREE.MathUtils.clamp(sailTarget - B.sailAngle, -BOOM_SWING * dt, BOOM_SWING * dt);
 
   // ── aerodynamics ────────────────────────────────────────────────
   const aoa = absB - sheetAngle;             // angle of attack on the sail
