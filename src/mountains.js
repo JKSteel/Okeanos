@@ -19,11 +19,11 @@ import { SKY_GLSL, LOGDEPTH_VERT_PARS, LOGDEPTH_VERT, LOGDEPTH_FRAG_PARS, LOGDEP
 import { fixNormals } from './boat/parts.js';
 
 const CENTRE = Math.PI;          // world angle of the range's middle (atan2(x, z)): south
-const SPAN = THREE.MathUtils.degToRad(115);
+const SPAN = THREE.MathUtils.degToRad(220);
 const R0 = 19000, R1 = 23000;    // near and far edge of the heightfield
 const PEAK = 3800;               // tallest summit, metres at this distance (~10°)
 const BASE = -1400;              // well under the horizon
-const NA = 520, NR = 46;         // grid: around × outward
+const NA = 1000, NR = 46;         // grid: around × outward
 
 // ── a small value noise, seeded ───────────────────────────────────
 function hash(ix, iy) {
@@ -66,9 +66,11 @@ function buildRange() {
     const depth = Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.25)), 0.6) * (0.35 + 0.65 * v);
     for (let i = 0; i <= NA; i++) {
       const u = i / NA, a = CENTRE + (u - 0.5) * SPAN;
-      // envelope: tapering at the ends, a great massif left of centre
-      const end = ss(u, 0, 0.18) * ss(1 - u, 0, 0.22);
-      const massif = 0.55 + 0.45 * Math.exp(-((u - 0.42) ** 2) / 0.02) + 0.25 * Math.exp(-((u - 0.7) ** 2) / 0.01);
+      // envelope: tapering at the ends, a great massif left of centre, lesser
+      // ones out on the flanks so the range carries round to east and west
+      const end = ss(u, 0, 0.07) * ss(1 - u, 0, 0.09);
+      const g = (c, w) => Math.exp(-((u - c) ** 2) / w);
+      const massif = 0.72 + 0.35 * g(0.42, 0.015) + 0.2 * g(0.68, 0.008) + 0.22 * g(0.14, 0.004) + 0.2 * g(0.87, 0.005);
       // noise in metres along the arc, so features keep their size:
       // broad massifs (~8 km) carrying ridged crests and gullies (~3 km)
       const ax = a * 21000;

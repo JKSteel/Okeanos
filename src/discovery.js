@@ -123,13 +123,14 @@ function drawChart(bx, bz, heading, sites) {
 // ── per-frame ─────────────────────────────────────────────────────
 let acc = 99, sites = [];
 export const lead = { bearing: null, dist: 0, site: null };    // nearest unfound, for the rose and auto drift
+export const nearest = { site: null, dist: Infinity };          // nearest of any, found or not: auto drift's orbit
 
 export function updateDiscovery(dt, bx, bz, heading) {
   acc += dt;
   if (acc > 0.5) {
     acc = 0;
     sites = siteDirectory(bx, bz, Math.max(RUMOUR_RANGE, CHART_SPAN * 0.75));
-    let best = null, bestD = Infinity;
+    let best = null, bestD = Infinity, near = null, nearD = Infinity;
     for (const s of sites) {
       const d = Math.hypot(s.x - bx, s.z - bz);
       if (!log[s.key] && d < DISCOVER_DIST) {
@@ -139,10 +140,12 @@ export function updateDiscovery(dt, bx, bz, heading) {
         showCard(name);
       }
       if (!log[s.key] && d < RUMOUR_RANGE && d < bestD) { best = s; bestD = d; }
+      if (d < nearD) { near = s; nearD = d; }
     }
     lead.bearing = best ? Math.atan2(best.x - bx, best.z - bz) : null;
     lead.dist = bestD;
     lead.site = best;
+    nearest.site = near; nearest.dist = nearD;
     const last = track[track.length - 1];
     if (!last || Math.hypot(last[0] - bx, last[1] - bz) > 60) {
       track.push([bx, bz]);

@@ -13,7 +13,7 @@ import { B, NO_GO } from './physics.js';
 import { localWind } from '../windshadow.js';
 import { pointBlocked } from '../collision.js';
 import { S } from '../config.js';
-import { lead, siteName } from '../discovery.js';
+import { lead, nearest, siteName } from '../discovery.js';
 
 const MIN_OFF = NO_GO + THREE.MathUtils.degToRad(22);   // ~58°: a fetch, not a pinch
 const MAX_OFF = THREE.MathUtils.degToRad(155);          // short of a run: no gybing to and fro
@@ -23,9 +23,10 @@ const DODGES = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9];
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// Two modes (B.pilot): 'drift' holds the heading it was switched on at;
-// 'voyage' makes for the nearest unfound place, beating up to it if it's
-// upwind, then circles it on waypoints until you take the helm.
+// Three modes (B.pilot): 'drift' holds the heading it was switched on at;
+// 'voyage' makes for the nearest unfound place, 'orbit' for the nearest of
+// any; both beat up to it if it's upwind, then circle it on waypoints until
+// you take the helm.
 const ORBIT_R = 700;     // m from the site's centre: clear of the hero, inside the islands
 const ORBIT_N = 8;
 const WP_REACHED = 140;
@@ -38,12 +39,13 @@ let dodge = 0;           // offset round an obstacle, radians
 let probeAcc = 0, clearFor = 0;
 let lastHeading = 0;
 
-// Returns the place's name in voyage mode, or null if there's none to make for.
+// Returns the place's name in voyage/orbit mode, or null if there's none to make for.
 export function engagePilot(mode = 'drift') {
   target = null; orbit = null;
-  if (mode === 'voyage') {
-    if (!lead.site) return null;
-    target = { x: lead.site.x, z: lead.site.z, name: siteName(lead.site) };
+  if (mode !== 'drift') {
+    const site = mode === 'voyage' ? lead.site : nearest.site;
+    if (!site) return null;
+    target = { x: site.x, z: site.z, name: siteName(site) };
   }
   B.pilot = mode;
   B.autoTrim = true;

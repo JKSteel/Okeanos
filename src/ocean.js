@@ -69,10 +69,13 @@ export const oceanUniforms = Object.assign({
   // noise-field centres (see noise.js): foam texture, wake and whitecap lace
   uNC1:       { value: new THREE.Vector2() },
   uNC2:       { value: new THREE.Vector2() },
-  // foam map written by wake.js
+  // maps written by wake.js: Kelvin arms (G), and the persistent trail (R foam, B slick)
   uWakeTex:   { value: null },
   uWakeCenter:{ value: new THREE.Vector2() },
   uWakeSize:  { value: 200 },
+  uTrailTex:   { value: null },
+  uTrailCenter:{ value: new THREE.Vector2() },
+  uTrailSize:  { value: 640 },
   // shore map written by shore.js
   uShoreTex:   { value: null },
   uShoreCenter:{ value: new THREE.Vector2() },
@@ -84,7 +87,7 @@ export const oceanUniforms = Object.assign({
   uSand:       { value: new THREE.Color(PAL.sand) },
   uNC3:        { value: new THREE.Vector2() },
   uNC4:        { value: new THREE.Vector2() },
-  uDebug:      { value: 0 },      // 1: show shore (R), near (G), foam (B)
+  uDebug:      { value: 0 },      // 1: show shore (R), near (G), foam (B); 2: wake trail (R), slick (G), arms (B)
   // the boat's shadow, projected by boat/shadow.js
   uShTri:      { value: Array.from({ length: 9 }, () => new THREE.Vector2()) },   // three triangles: main ×2, jib
   uShHull:     { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -193,6 +196,9 @@ const oceanMat = new THREE.ShaderMaterial({
     uniform sampler2D uWakeTex;
     uniform vec2  uWakeCenter;
     uniform float uWakeSize;
+    uniform sampler2D uTrailTex;
+    uniform vec2  uTrailCenter;
+    uniform float uTrailSize;
     uniform sampler2D uShoreTex, uShoreTexN;
     uniform vec2  uShoreCenter, uShoreCenterN, uNC3, uNC4;
     uniform float uShoreSize, uShoreSizeN;
@@ -259,25 +265,34 @@ const oceanMat = new THREE.ShaderMaterial({
       // waves smaller than a pixel; what they leave in (s², minus the mean
       // slope squared) is how rough that unseen water is, and it widens the
       // sun's highlight instead of sparkling.
+      // ── wake trail: churned foam, and the slick it leaves ──
+      // A slick is water whose short waves have been smoothed out: it takes
+      // the ripple and chop out of the surface, not the long swell.
+      float trail = 0.0, slick = 0.0;
+      vec2 tuv = (vWorld.xz - uTrailCenter) / uTrailSize + 0.5;
+      if (all(greaterThan(tuv, vec2(0.0))) && all(lessThan(tuv, vec2(1.0)))){
+        vec2 te = min(tuv, 1.0 - tuv);
+        vec3 tw = texture2D(uTrailTex, tuv).rgb * smoothstep(0.0, 0.06, min(te.x, te.y));
+        trail = tw.r; slick = clamp(tw.b, 0.0, 1.0);
+      }
       vec4 c0 = texture2D(uSlope0, uFftOff[0] + vRest / uFftL.x);
-      vec4 c1 = texture2D(uSlope1, uFftOff[1] + vRest / uFftL.y);
-      vec4 c2 = texture2D(uSlope2, uFftOff[2] + vRest / uFftL.z);
+      vec4 c1 = texture2D(uSlope1, uFftOff[1] + vRest / uFftL.y) * (1.0 - 0.65 * slick);
+      vec4 c2 = texture2D(uSlope2, uFftOff[2] + vRest / uFftL.z) * (1.0 - 0.92 * slick);
       vec2 slope = (c0.xy + c1.xy + c2.xy + swellSlope(vRest, fp)) * vDamp;
       float rough = max(c0.z + c0.w - dot(c0.xy, c0.xy), 0.0)
                   + max(c1.z + c1.w - dot(c1.xy, c1.xy), 0.0)
                   + max(c2.z + c2.w - dot(c2.xy, c2.xy), 0.0);
-      rough *= vDamp * vDamp;
+      rough *= vDamp * vDamp * (1.0 - 0.85 * slick);
       vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
 
       // ── wake foam map ──
-      float trail = 0.0, arm = 0.0;
+      float arm = 0.0;
       vec2 armGrad = vec2(0.0);
       vec2 wuv = (vWorld.xz - uWakeCenter) / uWakeSize + 0.5;
       if (all(greaterThan(wuv, vec2(0.0))) && all(lessThan(wuv, vec2(1.0)))){
         vec2 edge = min(wuv, 1.0 - wuv);
         float ef = smoothstep(0.0, 0.08, min(edge.x, edge.y));
-        vec2 w = texture2D(uWakeTex, wuv).rg * ef;
-        trail = w.r; arm = w.g;
+        arm = texture2D(uWakeTex, wuv).g * ef;
         // slope of the arm ridge, so it catches the light like a real swell
         float px = 1.5 / uWakeSize;
         armGrad = vec2(texture2D(uWakeTex, wuv + vec2(px, 0.0)).g - texture2D(uWakeTex, wuv - vec2(px, 0.0)).g,
@@ -320,7 +335,8 @@ const oceanMat = new THREE.ShaderMaterial({
       float lift = clamp(vHeight / (uSeaAmp * 1.7) * 0.5 + 0.5, 0.0, 1.0);
       vec3 water = mix(uDeep, uShallow, pow(lift, 1.7));
       // churned water behind the stern is full of bubbles: paler, greener
-      water = mix(water, uScatter * 0.6, clamp(trail, 0.0, 1.0) * 0.28);
+      // churned water is lighter (bubbles); the slick keeps a faint trace of it
+      water = mix(water, uScatter * 0.6, clamp(trail * 0.35 + slick * 0.3, 0.0, 0.5));
 
       // Light for things that aren't the water's own colour (the shelf, foam):
       // sky ambient plus sun. White by day, dim by moonlight.
@@ -375,7 +391,7 @@ const oceanMat = new THREE.ShaderMaterial({
       // over a few seconds; broken into lace by noise up close. Far off the
       // mips turn them into a faint, even sheen of coverage.
       float wc = clamp((texture2D(uWhite0, uFftOff[0] + vRest / uFftL.x).r
-                      + texture2D(uWhite1, uFftOff[1] + vRest / uFftL.y).r) * vDamp, 0.0, 1.0);
+                      + texture2D(uWhite1, uFftOff[1] + vRest / uFftL.y).r) * vDamp * (1.0 - 0.6 * slick), 0.0, 1.0);
       float foam = 0.0;
       // lace noise shared by whitecaps, wake and wall foam
       float foamLace = clamp((fbm(rel * 1.9 + uNC2) - 0.22) / 0.56, 0.0, 1.0);
@@ -422,6 +438,7 @@ const oceanMat = new THREE.ShaderMaterial({
       // same air. By the mesh edge (30 km) it has fully become the sky.
       col = atmosphere(col, vWorld, uEye, 0.0);
       if (uDebug > 0.5) col = vec3(shore, near, clamp(foam, 0.0, 1.0));
+      if (uDebug > 1.5) col = vec3(trail, slick, arm);
 
       gl_FragColor = vec4(col, 1.0);
       ${LOGDEPTH_FRAG}

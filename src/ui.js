@@ -43,14 +43,23 @@ addEventListener('keydown', (e) => {
   if (B.pilot && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
     disengagePilot(); flashNote('auto drift off');
   }
-  // P cycles: off → drift (hold this heading) → make for the nearest unfound place → off
+  // P cycles: off → drift (hold this heading) → make for the nearest unfound
+  // place → circle the nearest place of any → off. A mode with nowhere to go
+  // is skipped.
   if (e.code === 'KeyP') {
     if (!B.pilot) { engagePilot('drift'); flashNote('auto drift: holding this heading'); }
-    else if (B.pilot === 'drift') {
-      const name = engagePilot('voyage');
-      if (name) flashNote('auto drift: making for ' + name);
-      else { disengagePilot(); flashNote('nothing unfound nearby · auto drift off'); }
-    } else { disengagePilot(); flashNote('auto drift off'); }
+    else {
+      let name = null;
+      if (B.pilot === 'drift') {
+        name = engagePilot('voyage');
+        if (name) flashNote('auto drift: making for ' + name);
+      }
+      if (!name && B.pilot !== 'orbit') {
+        name = engagePilot('orbit');
+        if (name) flashNote('auto drift: circling ' + name);
+      }
+      if (!name) { disengagePilot(); flashNote('auto drift off'); }
+    }
   }
   if (e.code === 'KeyT') { B.autoTrim = !B.autoTrim; flashNote(B.autoTrim ? 'auto trim' : 'manual trim'); }
 });
